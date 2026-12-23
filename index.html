@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Guylee's everyday</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Guylee's" />
+  <meta name="theme-color" content="#f5efe9" />
+
+  <!-- לוגו למסך הבית -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='26' fill='%23211b1e'/%3E%3Crect x='22' y='20' width='56' height='60' rx='12' fill='%23fffcf9'/%3E%3Cpath d='M35 39h30M35 52h22M35 65h14' stroke='%23211b1e' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='69' cy='65' r='7' fill='%23df6b92'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23211b1e'/%3E%3Crect x='22' y='20' width='56' height='60' rx='12' fill='%23fffcf9'/%3E%3Cpath d='M35 39h30M35 52h22M35 65h14' stroke='%23211b1e' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='69' cy='65' r='7' fill='%23df6b92'/%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- מסך טעינה עריכתי -->
+  <div id="splash-screen" class="splash">
+    <div class="splash-stage">
+      <!-- <div class="stamp-badge">EDITION · 26</div> -->
+      <div class="paper-stack p-back"></div>
+      <div class="paper-stack p-mid"></div>
+      <div class="paper-stack p-front">
+        <div class="binding-line"></div>
+        <div class="splash-mark">
+          <span class="mark-en">Guylee’s</span>
+          <span class="mark-italic">everyday</span>
+        </div>
+        <p id="splash-greeting" class="splash-sub"></p>
+        <div class="hairline-loader"><i></i></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <h1 class="display-title">
+          <span id="greeting-prefix">בוקר טוב,</span>
+          <!-- <span class="accent-italic">גיאלי</span> -->
+        </h1>
+        <p class="meta-date" id="today-date"></p>
+      </div>
+      <button id="assistant-btn" class="icon-pill" aria-label="עוזר אישי">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+          <path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3z"/>
+        </svg>
+      </button>
+    </header>
+
+    <main>
+      <!-- משימות -->
+      <section id="view-home" class="view active">
+        <div class="progress-banner">
+          <!-- <div class="progress-top">
+            <span class="progress-label">קצב היום</span>
+            <strong id="progress-text">0%</strong>
+          </div> -->
+          <div class="progress-track"><i id="progress-fill"></i></div>
+        </div>
+        
+        <div class="hero-stage">
+          <div class="hero-shadow-card"></div>
+          <div id="hero-focus" class="hero-card">
+            <div>
+              <!-- <div class="hero-kicker">הפוקוס הבא</div> -->
+              <div class="hero-title" id="hero-title">אין משימות פתוחות</div>
+              <div class="hero-meta" id="hero-meta">הכל מאוזן להיום</div>
+            </div>
+            <div class="hero-ring" id="progress-text">0%</div>
+          </div>
+        </div>
+
+        <div class="metric-grid">
+          <button class="metric-tile tile-rose" data-filter="urgent">
+            <span class="metric-val" id="stat-today">0</span>
+            <span class="metric-key">תג״ב היום</span>
+          </button>
+          <button class="metric-tile tile-sand" data-filter="routine">
+            <span class="metric-val" id="stat-routine">0</span>
+            <span class="metric-key">שוטפות</span>
+          </button>
+          <button class="metric-tile tile-plum" data-filter="done">
+            <span class="metric-val" id="stat-done">0</span>
+            <span class="metric-key">הושלמו</span>
+          </button>
+        </div>
+
+        <div class="filter-strip">
+          <button class="chip active" data-filter="all">הכל</button>
+          <button class="chip" data-filter="urgent">דחוף / עבר תג״ב</button>
+          <button class="chip" data-filter="routine">שוטפות</button>
+          <button class="chip" data-filter="done">בוצע</button>
+        </div>
+
+        <div class="cta-row">
+          <button class="cta-btn cta-ink" id="open-add-task">+ משימה חדשה</button>
+          <button class="cta-btn cta-rose" id="open-scan-modal">סריקת מחברת</button>
+        </div>
+
+        <div id="tasks-container" class="stack"></div>
+      </section>
+
+      <!-- לו"ז -->
+      <section id="view-calendar" class="view">
+        <div class="cal-toolbar">
+          <div class="cal-nav">
+            <button id="cal-prev" class="sq-btn">‹</button>
+            <h2 id="cal-title"></h2>
+            <button id="cal-next" class="sq-btn">›</button>
+          </div>
+          <div class="seg-control">
+            <button class="seg active" data-calview="week">שבועי</button>
+            <button class="seg" data-calview="month">חודשי</button>
+          </div>
+        </div>
+
+        <div id="calendar-grid" class="cal-surface"></div>
+
+        <div class="agenda-head">
+          <span id="selected-date-label"></span>
+          <button id="add-for-selected-date" class="ghost-pill">+ הוספה ליום</button>
+        </div>
+        <div id="agenda-list" class="stack"></div>
+      </section>
+
+      <!-- קה"דים -->
+      <section id="view-team" class="view">
+        <div class="team-grid" id="team-chips"></div>
+
+        <div class="composer">
+          <input type="text" id="team-task-input" placeholder="משימה חדשה לקה״ד..." />
+          <input type="date" id="team-task-date" />
+          <button id="team-task-submit" class="composer-btn">+</button>
+        </div>
+
+        <div id="team-tasks-container" class="stack"></div>
+      </section>
+    </main>
+
+    <nav class="dock">
+      <button class="dock-btn active" data-view="home">משימות</button>
+      <button class="dock-btn" data-view="calendar">לו״ז</button>
+      <button class="dock-btn" data-view="team">קה״דים</button>
+    </nav>
+  </div>
+
+  <!-- פופ-אפ משימה -->
+  <div id="task-modal" class="sheet-backdrop">
+    <div class="sheet">
+      <div class="grabber"></div>
+      <h3 class="sheet-heading">משימה <span class="accent-italic">חדשה</span></h3>
+      <form id="add-task-form">
+        <input type="text" id="task-title" placeholder="מה צריך לקרות?" required />
+        <div class="two-col">
+          <label>
+            <span>תג״ב</span>
+            <input type="date" id="task-due" required />
+          </label>
+          <label>
+            <span>עדיפות</span>
+            <select id="task-priority">
+              <option value="high">גבוהה</option>
+              <option value="medium" selected>רגילה</option>
+              <option value="low">נינוחה</option>
+            </select>
+          </label>
+        </div>
+        <label class="check-line">
+          <input type="checkbox" id="task-routine" />
+          <span>משימה שוטפת (תזכורת חוזרת)</span>
+        </label>
+        <div class="sheet-foot">
+          <button type="button" class="btn-sub" data-close="task-modal">ביטול</button>
+          <button type="submit" class="btn-main">שמירה</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- פופ-אפ סריקת מחברת -->
+  <div id="scan-modal" class="sheet-backdrop">
+    <div class="sheet">
+      <div class="grabber"></div>
+      <h3 class="sheet-heading">סריקת <span class="accent-italic">מחברת</span></h3>
+      <label class="drop-paper" for="notebook-input">
+        <input type="file" id="notebook-input" accept="image/*" capture="environment" hidden />
+        <strong>צלמי או בחרי עמוד מהפגישה</strong>
+        <span>המערכת תחלץ שורות למשימות</span>
+      </label>
+      <div id="ocr-status" class="ocr-loading hidden">
+        <i class="spinner"></i>
+        <span>מפענח כתב...</span>
+      </div>
+      <div id="ocr-results-wrap" class="hidden">
+        <textarea id="ocr-text" rows="5" placeholder="שורה לכל משימה..."></textarea>
+        <label>
+          <span>תג״ב למשימות</span>
+          <input type="date" id="ocr-due" />
+        </label>
+        <button id="save-ocr-tasks" class="btn-main full">הוסף לרשימה</button>
+      </div>
+      <button type="button" class="btn-sub full" data-close="scan-modal">סגירה</button>
+    </div>
+  </div>
+
+  <!-- פופ-אפ עוזר אישי -->
+  <div id="assistant-modal" class="sheet-backdrop">
+    <div class="sheet">
+      <div class="grabber"></div>
+      <h3 class="sheet-heading">העוזר של <span class="accent-italic">גיאלי</span></h3>
+      <div id="assistant-messages" class="brief-box"></div>
+      <div class="prompt-row">
+        <button class="chip" data-prompt="plan">סדר לי את היום</button>
+        <button class="chip" data-prompt="overdue">חריגות תג״ב</button>
+        <button class="chip" data-prompt="team">סטטוס קה״דים</button>
+        <button class="chip" data-prompt="routine">שוטפות</button>
+      </div>
+      <button type="button" class="btn-sub full" data-close="assistant-modal">סגירה</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="app.js"></script>
+  
+</body>
+</html>
