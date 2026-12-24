@@ -44,7 +44,6 @@ function toast(msg) {
 window.addEventListener('DOMContentLoaded', () => {
   const word = greetingPrefix();
   document.getElementById('greeting-prefix').textContent = `${word}, גיא-לי`;
-  document.getElementById('splash-greeting').textContent = ``;
   document.getElementById('today-date').textContent = new Date().toLocaleDateString('he-IL', {
     weekday: 'long', day: 'numeric', month: 'long'
   });
@@ -167,8 +166,35 @@ const openSheet = id => document.getElementById(id).classList.add('open');
 const closeSheet = id => document.getElementById(id).classList.remove('open');
 const esc = s => s.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
 
-window.toggleTask = id => { const t = state.tasks.find(x => x.id === id); if (!t) return; t.done = !t.done; saveState(); renderAll(); };
-window.deleteTask = id => { state.tasks = state.tasks.filter(x => x.id !== id); saveState(); renderAll(); };
+window.toggleTask = id => {
+  const t = state.tasks.find(x => x.id === id);
+  if (!t) return;
+  t.done = !t.done;
+  saveState();
+  renderAll();
+  if (t.done) toast('המשימה הושלמה ונשמרה בלו״ז');
+};
+
+let pendingDeleteId = null;
+
+window.deleteTask = id => {
+  const t = state.tasks.find(x => x.id === id);
+  if (!t) return;
+  pendingDeleteId = id;
+  document.getElementById('delete-task-name').textContent = `"${t.title}"`;
+  openSheet('delete-modal');
+};
+
+document.getElementById('confirm-delete-btn').addEventListener('click', () => {
+  if (pendingDeleteId === null) return;
+  state.tasks = state.tasks.filter(x => x.id !== pendingDeleteId);
+  pendingDeleteId = null;
+  saveState();
+  closeSheet('delete-modal');
+  renderAll();
+  toast('המשימה נמחקה');
+});
+
 
 function taskCard(t) {
   const today = todayISO();
@@ -197,8 +223,9 @@ function renderHome() {
   const isRoutine = t => Boolean(t.routine || (t.cadence && t.cadence !== 'none'));
 
   let list = [...personal];
+  if (activeFilter === 'all') list = list.filter(t => !t.done);
   if (activeFilter === 'urgent') list = list.filter(t => !t.done && t.due <= today);
-  if (activeFilter === 'routine') list = list.filter(isRoutine);
+  if (activeFilter === 'routine') list = list.filter(t => isRoutine(t) && !t.done);
   if (activeFilter === 'done') list = list.filter(t => t.done);
   list.sort((a, b) => (a.done - b.done) || (a.due || '').localeCompare(b.due || ''));
 
@@ -214,7 +241,7 @@ function renderHome() {
   if (progressFill) progressFill.style.width = `${pct}%`;
 
   const progressText = document.getElementById('progress-text');
-  if (progressText) progressText.textContent = `${pct}%`;
+  if (progressText) { progressText.textContent = `${pct}%`; progressText.style.setProperty('--progress', `${pct}%`); }
 
   document.getElementById('stat-today').textContent = personal.filter(t => !t.done && t.due <= today).length;
   document.getElementById('stat-routine').textContent = state.tasks.filter(t => isRoutine(t) && !t.done).length;
@@ -228,11 +255,9 @@ function renderHome() {
   if (heroMeta) {
     heroMeta.textContent = nextFocus
       ? `${nextFocus.due < today ? 'חריגת תג״ב · ' : 'תג״ב '}${fmtDate(nextFocus.due)}${isRoutine(nextFocus) ? ' · שוטפת' : ''}`
-      : 'אפשר לנשום';
+      : 'אפשר לנשום ';
   }
-
 }
-
 
 function renderCalendar() {
   const grid = document.getElementById('calendar-grid');
@@ -260,7 +285,7 @@ function renderCalendar() {
 
   list.forEach(({ d, cur }) => {
     const iso = d.toISOString().split('T')[0];
-    const dot = state.tasks.some(t => t.due === iso && !t.done);
+    const dot = state.tasks.some(t => t.due === iso);
     const el = document.createElement('div');
     el.className = `cell ${!cur ? 'dim' : ''} ${iso === today ? 'today' : ''} ${iso === selectedDate ? 'picked' : ''}`;
     el.innerHTML = `<span>${d.getDate()}</span>${dot ? '<i class="cell-dot"></i>' : ''}`;
@@ -317,3 +342,16 @@ function runBrief(mode) {
 }
 
 function renderAll() { renderHome(); renderCalendar(); renderTeam(); }
+
+const teamReport = () => TEAM_MEMBERS.map(name => {
+  const tasks = state.tasks.filter(t => t.team === name);
+  const open = tasks.filter(t => !t.done);
+  return `${name} · ${open.length} פתוחות\n` + (open.map(t => `• ${t.title} (${fmtDate(t.due)})`).join('\n') || 'אין משימות פתוחות');
+}).join('\n\n');
+document.getElementById('copy-team-report').onclick = async () => {
+  try { await navigator.clipboard.writeText(teamReport()); toast('הדו״ח הועתק'); }
+  catch { toast('לא ניתן להעתיק בדפדפן זה'); }
+};
+document.getElementById('send-team-report').onclick = () => {
+  window.open('https://wa.me/?text=' + encodeURIComponent(teamReport()), '_blank', 'noopener');
+};
